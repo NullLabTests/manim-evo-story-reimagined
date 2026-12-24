@@ -16,11 +16,13 @@ SAMPLE_RATE = 44100
 SOUNDS_DIR = Path(__file__).parent / "sounds"
 SOUNDS_DIR.mkdir(exist_ok=True)
 
+
 def normalize(audio):
     peak = np.max(np.abs(audio))
     if peak > 0:
         audio = audio / peak * 0.95
     return audio
+
 
 def envelope(audio, attack=0.01, release=0.3):
     """Apply attack/release envelope."""
@@ -33,40 +35,46 @@ def envelope(audio, attack=0.01, release=0.3):
         env[-release_s:] = np.linspace(1, 0, release_s)
     return audio * env
 
+
 def sine(freq, duration, phase=0):
     t = np.linspace(0, duration, int(SAMPLE_RATE * duration), False)
     return np.sin(2 * np.pi * freq * t + phase)
+
 
 def saw(freq, duration):
     t = np.linspace(0, duration, int(SAMPLE_RATE * duration), False)
     return 2 * (freq * t - np.floor(freq * t + 0.5))
 
+
 def square(freq, duration, duty=0.5):
     t = np.linspace(0, duration, int(SAMPLE_RATE * duration), False)
     return np.where((freq * t % 1) < duty, 1.0, -1.0)
 
-def noise(duration, color='white'):
+
+def noise(duration, color="white"):
     n = int(SAMPLE_RATE * duration)
-    if color == 'white':
+    if color == "white":
         return np.random.uniform(-1, 1, n)
-    elif color == 'pink':
+    elif color == "pink":
         white = np.random.uniform(-1, 1, n)
         b = [0.049922035, -0.095993537, 0.050612699, -0.004408786]
         a = [1, -2.494956002, 2.017265875, -0.522189400]
         pink = np.zeros(n)
         for i in range(n):
             pink[i] = white[i]
-            for j in range(1, min(i+1, len(b))):
-                pink[i] += b[j] * white[i-j]
-            for j in range(1, min(i+1, len(a))):
-                pink[i] -= a[j] * pink[i-j]
+            for j in range(1, min(i + 1, len(b))):
+                pink[i] += b[j] * white[i - j]
+            for j in range(1, min(i + 1, len(a))):
+                pink[i] -= a[j] * pink[i - j]
         return normalize(pink)
-    elif color == 'brown':
+    elif color == "brown":
         white = np.random.uniform(-1, 1, n)
         brown = np.cumsum(white)
         return normalize(brown)
 
+
 # ─── Sound Generators ────────────────────────────────────────────────────
+
 
 def big_bang_boom(duration=3.0):
     """Massive low-end explosion with high-frequency crackle."""
@@ -84,7 +92,7 @@ def big_bang_boom(duration=3.0):
     mid = mid * mid_env
 
     # High crackle
-    crackle = noise(duration, 'white') * 0.15
+    crackle = noise(duration, "white") * 0.15
     crackle_env = np.exp(-t * 5.0)
     crackle = crackle * crackle_env
 
@@ -104,7 +112,7 @@ def whoosh(duration=2.0, pitch_start=100, pitch_end=600):
     phase = np.cumsum(2 * np.pi * freq / sr)
     tone = np.sin(phase) * 0.3
 
-    noise_whoosh = noise(duration, 'pink') * 0.2
+    noise_whoosh = noise(duration, "pink") * 0.2
     noise_env = np.linspace(0, 1, n) * np.exp(-t * 1.5)
     noise_whoosh = noise_whoosh * noise_env
 
@@ -138,8 +146,6 @@ def star_twinkle(duration=0.6):
 
 def galaxy_hum(duration=5.0):
     """Deep ambient drone suggesting vast space."""
-    sr = SAMPLE_RATE
-    t = np.linspace(0, duration, int(sr * duration), False)
 
     # Deep drone with slow modulation
     base = sine(55, duration) * 0.3
@@ -151,7 +157,7 @@ def galaxy_hum(duration=5.0):
 
     sub = sine(27.5, duration) * 0.2
 
-    pad_noise = noise(duration, 'pink') * 0.05
+    pad_noise = noise(duration, "pink") * 0.05
 
     audio = base + fifth + octave + sub + pad_noise
     audio = normalize(audio)
@@ -184,11 +190,9 @@ def solar_hum(duration=4.0):
 
 def ocean_ambient(duration=5.0):
     """Deep underwater wash — filtered noise with slow modulation."""
-    n = int(SAMPLE_RATE * duration)
-    t = np.linspace(0, duration, n, False)
 
-    brown = noise(duration, 'brown') * 0.3
-    pink = noise(duration, 'pink') * 0.2
+    brown = noise(duration, "brown") * 0.3
+    pink = noise(duration, "pink") * 0.2
 
     # Slow wave modulation
     wave_lfo = sine(0.15, duration, phase=0) * 0.3 + 0.5
@@ -207,7 +211,7 @@ def life_spark(duration=1.0):
     t = np.linspace(0, duration, int(sr * duration), False)
 
     # Bright crackle
-    pop = noise(duration, 'white') * 0.4
+    pop = noise(duration, "white") * 0.4
     pop_env = np.exp(-t * 8.0)
     pop = pop * pop_env
 
@@ -231,7 +235,7 @@ def bubble_pop(duration=0.3):
     tone = np.sin(phase) * 0.5
     tone = tone * np.exp(-t * 10.0)
 
-    pop = noise(duration, 'white') * 0.3
+    pop = noise(duration, "white") * 0.3
     pop = pop * np.exp(-t * 15.0)
 
     audio = tone + pop
@@ -243,7 +247,6 @@ def cell_division(duration=0.8):
     """Soft double-pop suggesting cell splitting."""
     sr = SAMPLE_RATE
     n = int(sr * duration)
-    t = np.linspace(0, duration, n, False)
 
     pop1 = np.zeros(n)
     pop2 = np.zeros(n)
@@ -287,7 +290,6 @@ def splash_water(duration=1.2):
     """Water splashing — fish emerging."""
     sr = SAMPLE_RATE
     n = int(sr * duration)
-    t = np.linspace(0, duration, n, False)
 
     # Short whoosh
     w = whoosh(duration * 0.4, 100, 800) * 0.3
@@ -298,7 +300,7 @@ def splash_water(duration=1.2):
     # Bubbles
     b_len = int(duration * 0.6 * sr)
     b_t = np.linspace(0, duration * 0.6, b_len)
-    bubbles = noise(duration * 0.6, 'pink')[:b_len] * 0.2
+    bubbles = noise(duration * 0.6, "pink")[:b_len] * 0.2
     bubbles = bubbles * np.exp(-b_t * 4.0) * (b_t > 0.1).astype(float)
     bubbles_padded = np.zeros(n)
     copy_len = min(b_len, n)
@@ -306,13 +308,13 @@ def splash_water(duration=1.2):
 
     # Splat
     s_len = int(duration * 0.15 * sr)
-    splat = noise(duration * 0.15, 'white')[:s_len] * 0.5
+    splat = noise(duration * 0.15, "white")[:s_len] * 0.5
     splat_env = np.exp(-np.linspace(0, 10, s_len))
     splat = splat * splat_env
     splat_padded = np.zeros(n)
     start = int(0.1 * sr)
     copy_len = min(s_len, n - start)
-    splat_padded[start:start + copy_len] = splat[:copy_len]
+    splat_padded[start : start + copy_len] = splat[:copy_len]
 
     audio = whoosh_up + bubbles_padded + splat_padded
     audio = normalize(audio)
@@ -331,8 +333,7 @@ def dino_stomp(duration=0.8):
     thud = thud * thud_env
 
     c_len = int(duration * 0.3 * sr)
-    c_t = np.linspace(0, duration * 0.3, c_len)
-    crunch = noise(duration * 0.3, 'white')[:c_len] * 0.2
+    crunch = noise(duration * 0.3, "white")[:c_len] * 0.2
     crunch = crunch * np.exp(-np.linspace(0, 8, c_len))
     crunch_padded = np.zeros(n)
     copy_len = min(c_len, n)
@@ -355,7 +356,7 @@ def asteroid_impact(duration=3.0):
     boom = big_bang_boom(duration)
     boom = boom[:n] if len(boom) > n else np.pad(boom, (0, n - len(boom)))
 
-    debris_rattle = noise(duration, 'white')[:n] * 0.15
+    debris_rattle = noise(duration, "white")[:n] * 0.15
     debris_env = np.exp(-t * 6.0) * (np.sin(t * 40) * 0.5 + 0.5)
     debris = debris_rattle * debris_env
 
@@ -393,7 +394,6 @@ def human_drum(duration=4.0):
     """Low rhythmic drum pattern suggesting human innovation."""
     sr = SAMPLE_RATE
     n = int(sr * duration)
-    t = np.linspace(0, duration, n, False)
 
     # Slow heartbeat-like rhythm
     bpm = 72
@@ -426,7 +426,6 @@ def inspirational_swell(duration=6.0):
     """Rising pad with emotional resonance for the conclusion."""
     sr = SAMPLE_RATE
     n = int(sr * duration)
-    t = np.linspace(0, duration, n, False)
 
     # Slow chord progression: C major → F major → G major → C major
     chord_prog = [
@@ -449,7 +448,7 @@ def inspirational_swell(duration=6.0):
     pad = pad * swell_env
 
     # Add shimmer on top
-    shimmer = noise(duration, 'pink') * 0.05
+    shimmer = noise(duration, "pink") * 0.05
     shimmer_env = np.linspace(0, 1, n) ** 2
     shimmer = shimmer * shimmer_env
 
@@ -474,9 +473,8 @@ def forest_ambient(duration=5.0):
     """Gentle nature ambient for land scenes."""
     sr = SAMPLE_RATE
     n = int(sr * duration)
-    t = np.linspace(0, duration, n, False)
 
-    wind = noise(duration, 'pink')[:n] * 0.15
+    wind = noise(duration, "pink")[:n] * 0.15
     lfo = sine(0.3, duration, phase=0)[:n] * 0.3 + 0.5
     wind = wind * lfo
 
@@ -519,6 +517,7 @@ SOUND_FUNCS = {
     "forest_ambient.wav": (forest_ambient, 5.0),
 }
 
+
 def generate_all():
     print("Generating sound effects...")
     for filename, (func, duration) in SOUND_FUNCS.items():
@@ -532,6 +531,7 @@ def generate_all():
         print(f"  ✓ {filename} — {duration}s, {size_kb:.0f}KB")
 
     print(f"\nAll sounds generated in {SOUNDS_DIR}/")
+
 
 if __name__ == "__main__":
     generate_all()

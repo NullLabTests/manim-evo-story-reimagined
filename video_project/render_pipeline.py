@@ -15,7 +15,10 @@ Usage:
     python render_pipeline.py --full                     # full pipeline: render + concat + music
 """
 
-import subprocess, sys, os, time, json, threading, glob, shutil
+import subprocess
+import time
+import threading
+import shutil
 from pathlib import Path
 from datetime import timedelta
 
@@ -44,10 +47,10 @@ SILENT_FILE = "full_video.py"
 MODULAR_FILE = "create_longform_video.py"
 
 QUALITY_PRESETS = {
-    "low":    {"quality": "l", "resolution": "480p15",   "label": "Low (480p15)"},
-    "medium": {"quality": "m", "resolution": "720p30",   "label": "Medium (720p30)"},
-    "high":   {"quality": "h", "resolution": "1080p60",  "label": "High (1080p60)"},
-    "4k":     {"quality": "k", "resolution": "2160p60",  "label": "4K (2160p60)"},
+    "low": {"quality": "l", "resolution": "480p15", "label": "Low (480p15)"},
+    "medium": {"quality": "m", "resolution": "720p30", "label": "Medium (720p30)"},
+    "high": {"quality": "h", "resolution": "1080p60", "label": "High (1080p60)"},
+    "4k": {"quality": "k", "resolution": "2160p60", "label": "4K (2160p60)"},
 }
 
 
@@ -94,7 +97,7 @@ def render_modular_scene(scene_name, quality="high", progress=None):
 
     cmd = f'python "{MANIM_BIN}" -q{flag} "{source}" {scene_name} --progress_bar=none'
     result = run(cmd, capture=True)
-    
+
     if result.returncode == 0:
         # Find the output file
         mp4s = list(out_dir.glob(f"{scene_name}.mp4"))
@@ -142,7 +145,7 @@ def render_master(quality="high", sound=False):
     source = SOUND_FILE if sound else SILENT_FILE
     source_path = VIDEO_DIR / source
     print(f"\n  Rendering master {'WITH' if sound else 'WITHOUT'} sound ({QUALITY_PRESETS[quality]['label']})")
-    print(f"  This may take a while...")
+    print("  This may take a while...")
     start = time.time()
     result = run(f'python "{MANIM_BIN}" -q{q} "{source_path}" FullStoryScene --progress_bar=none')
     elapsed = time.time() - start
@@ -178,7 +181,7 @@ def concat_modular(quality="high", output_name="final_video.mp4"):
         print(f"  ✓ Concatenated: {output_name} ({size:.0f} MB)")
         concat_file.unlink()
         return True
-    print(f"  ✗ Concatenation failed")
+    print("  ✗ Concatenation failed")
     return False
 
 
@@ -244,34 +247,40 @@ def print_timing_guide():
 
 def main():
     import argparse
+
     print_banner()
 
-    parser = argparse.ArgumentParser(
-        description="Full render pipeline for Big Bang to You video"
+    parser = argparse.ArgumentParser(description="Full render pipeline for Big Bang to You video")
+    parser.add_argument(
+        "--quality",
+        "-q",
+        default="low",
+        choices=list(QUALITY_PRESETS.keys()),
+        help="Render quality preset (default: low)",
     )
-    parser.add_argument("--quality", "-q", default="low",
-                       choices=list(QUALITY_PRESETS.keys()),
-                       help="Render quality preset (default: low)")
-    parser.add_argument("--parallel", "-p", action="store_true",
-                       help="Render modular scenes in parallel")
-    parser.add_argument("--master", "-m", action="store_true",
-                       help="Render the combined master scene")
-    parser.add_argument("--sound", "-s", action="store_true",
-                       help="Render with sound effects")
-    parser.add_argument("--concat", "-c", action="store_true",
-                       help="Concatenate all rendered modular scenes")
-    parser.add_argument("--music", "-M", type=str, nargs="?",
-                       const="background_music.mp3",
-                       help="Path to background music file to mix in")
-    parser.add_argument("--full", "-f", action="store_true",
-                       help="Run full pipeline: render all + concat + music")
-    parser.add_argument("--timing", "-t", action="store_true",
-                       help="Show voiceover timing guide")
-    parser.add_argument("--extract-audio", "-ea", type=str, nargs="?",
-                       const="voiceover_audio.mp3",
-                       help="Extract audio from rendered master")
-    parser.add_argument("--all-scenes", action="store_true",
-                       help="Render all 13 modular scenes sequentially")
+    parser.add_argument("--parallel", "-p", action="store_true", help="Render modular scenes in parallel")
+    parser.add_argument("--master", "-m", action="store_true", help="Render the combined master scene")
+    parser.add_argument("--sound", "-s", action="store_true", help="Render with sound effects")
+    parser.add_argument("--concat", "-c", action="store_true", help="Concatenate all rendered modular scenes")
+    parser.add_argument(
+        "--music",
+        "-M",
+        type=str,
+        nargs="?",
+        const="background_music.mp3",
+        help="Path to background music file to mix in",
+    )
+    parser.add_argument("--full", "-f", action="store_true", help="Run full pipeline: render all + concat + music")
+    parser.add_argument("--timing", "-t", action="store_true", help="Show voiceover timing guide")
+    parser.add_argument(
+        "--extract-audio",
+        "-ea",
+        type=str,
+        nargs="?",
+        const="voiceover_audio.mp3",
+        help="Extract audio from rendered master",
+    )
+    parser.add_argument("--all-scenes", action="store_true", help="Render all 13 modular scenes sequentially")
     args = parser.parse_args()
 
     if args.timing:
@@ -287,7 +296,7 @@ def main():
 
     # Render modular scenes
     if args.all_scenes or args.parallel or args.full:
-        results = render_modular_parallel(
+        render_modular_parallel(
             quality=args.quality,
             max_workers=4 if args.parallel else 1,
         )
@@ -300,7 +309,7 @@ def main():
 
     # Concatenate
     if args.concat:
-        master_video = concat_modular(quality=args.quality)
+        concat_modular(quality=args.quality)
 
     # Extract audio (for voiceover recording)
     if args.extract_audio:
@@ -320,8 +329,20 @@ def main():
         # Find the rendered master or concated video
         candidates = [
             VIDEO_DIR / "final_video.mp4",
-            VIDEO_DIR / ".." / "media" / "videos" / SOUND_FILE.replace(".py", "") / QUALITY_PRESETS[args.quality]["resolution"] / "FullStoryScene.mp4",
-            VIDEO_DIR / ".." / "media" / "videos" / SILENT_FILE.replace(".py", "") / QUALITY_PRESETS[args.quality]["resolution"] / "FullStoryScene.mp4",
+            VIDEO_DIR
+            / ".."
+            / "media"
+            / "videos"
+            / SOUND_FILE.replace(".py", "")
+            / QUALITY_PRESETS[args.quality]["resolution"]
+            / "FullStoryScene.mp4",
+            VIDEO_DIR
+            / ".."
+            / "media"
+            / "videos"
+            / SILENT_FILE.replace(".py", "")
+            / QUALITY_PRESETS[args.quality]["resolution"]
+            / "FullStoryScene.mp4",
         ]
         video_source = None
         for c in candidates:
@@ -332,7 +353,18 @@ def main():
             output = VIDEO_DIR / "final_with_music.mp4"
             add_music(video_source, music_path, output)
 
-    if not any([args.all_scenes, args.parallel, args.master, args.concat, args.music, args.extract_audio, args.timing, args.full]):
+    if not any(
+        [
+            args.all_scenes,
+            args.parallel,
+            args.master,
+            args.concat,
+            args.music,
+            args.extract_audio,
+            args.timing,
+            args.full,
+        ]
+    ):
         parser.print_help()
 
 

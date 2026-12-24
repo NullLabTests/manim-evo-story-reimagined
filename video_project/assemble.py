@@ -12,7 +12,6 @@ Usage:
 """
 
 import argparse
-import json
 import subprocess
 import sys
 import time
@@ -28,10 +27,19 @@ SOUNDS_DIR = VIDEO_DIR / "sounds"
 VOICEOVER_DIR = VIDEO_DIR / "voiceover"
 
 CHAPTERS = [
-    "title", "big_bang", "stars", "solar_system",
-    "origin_of_life", "great_oxidation", "eukaryotes",
-    "cambrian", "sea_to_land", "rise_of_mammals",
-    "primates", "human_evolution", "conclusion",
+    "title",
+    "big_bang",
+    "stars",
+    "solar_system",
+    "origin_of_life",
+    "great_oxidation",
+    "eukaryotes",
+    "cambrian",
+    "sea_to_land",
+    "rise_of_mammals",
+    "primates",
+    "human_evolution",
+    "conclusion",
 ]
 
 
@@ -128,10 +136,10 @@ def add_audio(video_path, narration_path, music_path, output_path):
         filter_complex += f";{mix_str}amix=inputs={len(mix_inputs)}:duration=first:dropout_transition=2,loudnorm=I=-16:TP=-1.5:LRA=11[a]"
 
     cmd = (
-        f'ffmpeg -y {inputs} '
+        f"ffmpeg -y {inputs} "
         f'-filter_complex "{filter_complex}" '
         f'{" ".join(map_parts)} -map "[a]" '
-        f'-c:v copy -c:a aac -b:a 192k '
+        f"-c:v copy -c:a aac -b:a 192k "
         f'"{output_path}" 2>/dev/null'
     )
     result = run(cmd, desc="Mixing audio tracks")
@@ -147,8 +155,8 @@ def add_fades(input_path, output_path):
         f'ffmpeg -y -i "{input_path}" '
         f'-vf "fade=t=in:st=0:d={fade_d},fade=t=out:st={duration - fade_d}:d={fade_d}" '
         f'-af "afade=t=in:d={fade_d},afade=t=out:st={duration - fade_d}:d={fade_d}" '
-        f'-c:v libx264 -crf 18 -preset slow '
-        f'-c:a copy '
+        f"-c:v libx264 -crf 18 -preset slow "
+        f"-c:a copy "
         f'"{output_path}" 2>/dev/null'
     )
     result = run(cmd, desc="Applying fades")
@@ -177,7 +185,7 @@ def assemble(quick=False, skip_narration=False):
         print("  ✗ Concatenation failed")
         return False
     concat_dur = get_duration(concat_video)
-    print(f"  Duration: {concat_dur:.1f}s ({concat_dur/60:.1f} min)")
+    print(f"  Duration: {concat_dur:.1f}s ({concat_dur / 60:.1f} min)")
 
     step("3/4  Mixing audio")
     narration = None if skip_narration else (MASTER_DIR / "voiceover_master.wav")
@@ -206,10 +214,10 @@ def assemble(quick=False, skip_narration=False):
   ════════════════════════════════════════════════════════
   File:     {output_path}
   Size:     {size_mb:.0f} MB
-  Length:   {concat_dur:.1f}s ({concat_dur/60:.1f} min)
+  Length:   {concat_dur:.1f}s ({concat_dur / 60:.1f} min)
   Chapters: {len(chapter_videos)}/{len(CHAPTERS)}
   Time:     {elapsed:.1f}s
-  Audio:    {'SFX + Narration + Music' if not skip_narration else 'SFX only'}
+  Audio:    {"SFX + Narration + Music" if not skip_narration else "SFX only"}
   ════════════════════════════════════════════════════════
     """)
     return True

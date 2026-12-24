@@ -48,9 +48,7 @@ def resolve_chapter(chapter_arg):
     key = chapter_arg.lower().replace(" ", "_")
     if key in PROMPTS:
         return key
-    raise ValueError(
-        f"Unknown chapter '{chapter_arg}'. Use --list to see available chapters."
-    )
+    raise ValueError(f"Unknown chapter '{chapter_arg}'. Use --list to see available chapters.")
 
 
 def main():

@@ -15,7 +15,6 @@ Usage in Manim scene:
     sd.play_chapter("big_bang")   # schedules all sounds for that chapter
 """
 
-import os
 from pathlib import Path
 
 SOUNDS_DIR = Path(__file__).parent / "sounds"
@@ -182,7 +181,7 @@ class SoundDesign:
         if missing:
             unique = list(set(missing))
             print(f"  ⚠ Sound files missing: {unique}")
-            print(f"  → Run: python generate_sounds.py")
+            print("  → Run: python generate_sounds.py")
 
     def play_chapter(self, chapter_key):
         """Schedule all sounds for a chapter. Call at chapter start."""

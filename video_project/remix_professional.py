@@ -15,7 +15,9 @@ Usage:
     python remix_professional.py --no-voiceover --no-music
 """
 
-import subprocess, sys, os, json, time
+import subprocess
+import sys
+import time
 from pathlib import Path
 
 VIDEO_DIR = Path(__file__).parent
@@ -42,13 +44,13 @@ def step(msg):
 
 def main():
     import argparse
+
     parser = argparse.ArgumentParser(description="Professional audio re-mix")
     parser.add_argument("--input", type=str, default=str(DEFAULT_INPUT))
     parser.add_argument("--no-voiceover", action="store_true")
     parser.add_argument("--no-music", action="store_true")
     parser.add_argument("--output", type=str, default=str(OUTPUT_FILE))
-    parser.add_argument("--quality", type=str, default="high",
-                        choices=["draft", "high"])
+    parser.add_argument("--quality", type=str, default="high", choices=["draft", "high"])
     args = parser.parse_args()
 
     input_video = Path(args.input)
@@ -70,10 +72,7 @@ def main():
     has_music = MUSIC_FILE.exists() and not args.no_music
 
     # Get video duration for fade timing
-    dur_result = run(
-        f'ffprobe -v error -show_entries format=duration -of csv=p=0 "{input_video}"',
-        capture=True
-    )
+    dur_result = run(f'ffprobe -v error -show_entries format=duration -of csv=p=0 "{input_video}"', capture=True)
     duration = float(dur_result.stdout.strip()) if dur_result.stdout.strip() else 225.0
     fade_out_start = max(duration - 6, duration * 0.9)
 
@@ -97,12 +96,12 @@ def main():
 
     # Track 0: Video audio (SFX) - apply compression to tame peaks
     filters.append(
-        f"[0:a]"
-        f"aformat=sample_rates=48000:channel_layouts=stereo,"
-        f"compand=attacks=0.1:decays=0.2:"
-        f"points=-90/-72|-36/-36|-24/-24|-12/-15|-6/-9|0/-3|6/-3|12/-3,"
-        f"volume=0.85"
-        f"[a_sfx]"
+        "[0:a]"
+        "aformat=sample_rates=48000:channel_layouts=stereo,"
+        "compand=attacks=0.1:decays=0.2:"
+        "points=-90/-72|-36/-36|-24/-24|-12/-15|-6/-9|0/-3|6/-3|12/-3,"
+        "volume=0.85"
+        "[a_sfx]"
     )
     audio_inputs.append("[a_sfx]")
 
@@ -133,22 +132,11 @@ def main():
         audio_inputs.append("[a_music]")
 
     # Mix all audio tracks
-    mix_inputs = ":".join(audio_inputs)
     mix_count = len(audio_inputs)
-    filters.append(
-        f"{' '.join(audio_inputs)}"
-        f"amix=inputs={mix_count}:duration=first:dropout_transition=3"
-        f"[a_mixed]"
-    )
+    filters.append(f"{' '.join(audio_inputs)}amix=inputs={mix_count}:duration=first:dropout_transition=3[a_mixed]")
 
     # Apply loudnorm + fades to the final mix
-    filters.append(
-        f"[a_mixed]"
-        f"afade=t=in:d=2,"
-        f"afade=t=out:st={fade_out_start:.1f}:d=6,"
-        f"loudnorm=I=-16:TP=-1.5:LRA=11"
-        f"[a]"
-    )
+    filters.append(f"[a_mixed]afade=t=in:d=2,afade=t=out:st={fade_out_start:.1f}:d=6,loudnorm=I=-16:TP=-1.5:LRA=11[a]")
 
     filter_complex = "; ".join(filters)
 
@@ -165,11 +153,11 @@ def main():
     # Video processing: copy video stream, add fades
     vfade_dur = min(2.0, duration * 0.02)
     cmd_parts.append(f'-filter_complex "{filter_complex}"')
-    cmd_parts.append(f'-map 0:v')
-    cmd_parts.append(f'-map "[a]"')
-    cmd_parts.append(f'-c:v copy')
-    cmd_parts.append(f'-c:a aac -b:a 192k')
-    cmd_parts.append(f'-movflags +faststart')
+    cmd_parts.append("-map 0:v")
+    cmd_parts.append('-map "[a]"')
+    cmd_parts.append("-c:v copy")
+    cmd_parts.append("-c:a aac -b:a 192k")
+    cmd_parts.append("-movflags +faststart")
 
     cmd_parts.append(f'"{output}"')
     cmd = " ".join(cmd_parts)
@@ -188,24 +176,20 @@ def main():
     if result.returncode != 0:
         print(f"  ✗ Remix failed (exit code {result.returncode})")
         # Try simpler fallback
-        print(f"  → Trying simpler mix without compression...")
+        print("  → Trying simpler mix without compression...")
         return simple_mix(input_video, output, has_voiceover, has_music, duration)
 
     # ── Step 3: Verify ──
     step("3/3  Verifying output")
 
-    verify = run(
-        f'ffprobe -v error -show_entries stream=codec_type,codec_name '
-        f'-of csv=p=0 "{output}"',
-        capture=True
-    )
+    verify = run(f'ffprobe -v error -show_entries stream=codec_type,codec_name -of csv=p=0 "{output}"', capture=True)
     streams = verify.stdout.strip().split("\n") if verify.stdout.strip() else []
 
     size = output.stat().st_size / 1024 / 1024
     print(f"\n  ✓ Re-mix complete in {elapsed:.0f}s")
     print(f"  Output: {output}")
     print(f"  Size:   {size:.0f} MB")
-    print(f"  Streams:")
+    print("  Streams:")
     for s in streams:
         print(f"    • {s}")
 
@@ -236,7 +220,7 @@ def simple_mix(input_video, output, has_voiceover, has_music, duration):
     input_count = 1
 
     # Video audio
-    filters.append(f"[0:a]aformat=sample_rates=48000:channel_layouts=stereo,volume=0.9[a_sfx]")
+    filters.append("[0:a]aformat=sample_rates=48000:channel_layouts=stereo,volume=0.9[a_sfx]")
     audio_inputs.append("[a_sfx]")
 
     if has_voiceover:
@@ -246,11 +230,14 @@ def simple_mix(input_video, output, has_voiceover, has_music, duration):
 
     if has_music:
         input_count += 1
-        filters.append(f"[{input_count - 1}:a]aformat=sample_rates=48000:channel_layouts=stereo,highpass=f=80,volume=0.08[a_music]")
+        filters.append(
+            f"[{input_count - 1}:a]aformat=sample_rates=48000:channel_layouts=stereo,highpass=f=80,volume=0.08[a_music]"
+        )
         audio_inputs.append("[a_music]")
 
-    mix_inputs = "|".join(audio_inputs)
-    filters.append(f"{''.join(audio_inputs)}amix=inputs={len(audio_inputs)}:duration=first:dropout_transition=3[a_mixed]")
+    filters.append(
+        f"{''.join(audio_inputs)}amix=inputs={len(audio_inputs)}:duration=first:dropout_transition=3[a_mixed]"
+    )
 
     fade_out_start = max(duration - 6, duration * 0.9)
     filters.append(f"[a_mixed]afade=t=in:d=2,afade=t=out:st={fade_out_start:.1f}:d=6,loudnorm=I=-16:TP=-1.5:LRA=11[a]")
@@ -265,10 +252,10 @@ def simple_mix(input_video, output, has_voiceover, has_music, duration):
         cmd_parts.append(f'-i "{MUSIC_FILE}"')
 
     cmd_parts.append(f'-filter_complex "{filter_complex}"')
-    cmd_parts.append(f'-map 0:v -map "[a]"')
-    cmd_parts.append(f'-c:v copy')
-    cmd_parts.append(f'-c:a aac -b:a 192k')
-    cmd_parts.append(f'-movflags +faststart')
+    cmd_parts.append('-map 0:v -map "[a]"')
+    cmd_parts.append("-c:v copy")
+    cmd_parts.append("-c:a aac -b:a 192k")
+    cmd_parts.append("-movflags +faststart")
 
     cmd_parts.append(f'"{output}"')
 
@@ -277,7 +264,7 @@ def simple_mix(input_video, output, has_voiceover, has_music, duration):
         size = output.stat().st_size / 1024 / 1024
         print(f"  ✓ Simple mix complete: {size:.0f} MB")
         return 0
-    print(f"  ✗ Simple mix also failed")
+    print("  ✗ Simple mix also failed")
     return 1
 
 

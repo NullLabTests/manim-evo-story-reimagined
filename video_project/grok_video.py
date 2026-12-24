@@ -14,7 +14,6 @@ Usage:
     video_path = client.generate_chapter("big_bang")
 """
 
-import json
 import os
 import time
 from pathlib import Path
@@ -97,9 +96,7 @@ class GrokClient:
         while True:
             elapsed = time.time() - start
             if elapsed > timeout:
-                raise TimeoutError(
-                    f"Generation {generation_id} did not complete within {timeout}s"
-                )
+                raise TimeoutError(f"Generation {generation_id} did not complete within {timeout}s")
 
             response = self.client.get(f"/video/generations/{generation_id}")
             response.raise_for_status()
@@ -139,10 +136,7 @@ class GrokClient:
         if prompt is None:
             prompt = PROMPTS.get(chapter_key)
             if not prompt:
-                raise ValueError(
-                    f"No default prompt for '{chapter_key}'. "
-                    f"Provide one or add it to PROMPTS."
-                )
+                raise ValueError(f"No default prompt for '{chapter_key}'. Provide one or add it to PROMPTS.")
 
         if output_path is None:
             output_path = MEDIA_DIR / f"{chapter_key}.mp4"
@@ -252,7 +246,7 @@ CHAPTER_NAMES = {
 def list_chapters():
     """Print all available chapters with their descriptions."""
     print(f"\n  {'Chapter':<20} {'Title':<40}")
-    print(f"  {'-'*20} {'-'*40}")
+    print(f"  {'-' * 20} {'-' * 40}")
     for key, title in CHAPTER_NAMES.items():
         print(f"  {key:<20} {title:<40}")
     print()
@@ -276,6 +270,7 @@ def test_connection():
 
 if __name__ == "__main__":
     import sys
+
     if len(sys.argv) > 1 and sys.argv[1] == "--test":
         test_connection()
     elif len(sys.argv) > 1 and sys.argv[1] == "--list":

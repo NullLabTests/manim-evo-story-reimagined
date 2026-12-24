@@ -17,7 +17,9 @@ Usage:
     python generate_voiceover.py --voice en-US-AriaNeural
 """
 
-import asyncio, json, os, subprocess, sys, tempfile, time
+import asyncio
+import json
+import subprocess
 import edge_tts
 from pathlib import Path
 
@@ -34,68 +36,107 @@ VOICE = "en-US-AriaNeural"  # Female US English narrator
 # The actual timing will be measured from the generated audio.
 
 CHAPTERS = [
-    ("title", [
-        "From the Big Bang to You.",
-        "The epic 13.8 billion year story of evolution.",
-    ]),
-    ("big_bang", [
-        "Everything began 13.8 billion years ago.",
-        "From an infinitely dense point, space itself exploded outward.",
-        "In the first fraction of a second, the universe expanded faster than light.",
-    ]),
-    ("stars", [
-        "The first stars ignited, fusing hydrogen into helium.",
-        "Heavier elements — carbon, oxygen, iron — were forged in their cores.",
-        "When these stars died, they scattered these elements across the cosmos.",
-    ]),
-    ("solar_system", [
-        "Our Sun formed from a collapsing nebula of gas and dust.",
-        "Planets coalesced from the leftover debris.",
-        "Earth was born — a molten rock world that would become our home.",
-    ]),
-    ("origin_of_life", [
-        "In primordial oceans, simple molecules began to assemble.",
-        "Then something extraordinary happened: the first self-replicating molecules formed.",
-        "Life had begun. The Last Universal Common Ancestor — LUCA — gave rise to everything alive today.",
-    ]),
-    ("great_oxidation", [
-        "Cyanobacteria learned to photosynthesize, releasing oxygen into the atmosphere.",
-        "This Great Oxidation Event poisoned most anaerobic life.",
-        "But it paved the way for complex, energy-hungry organisms to evolve.",
-    ]),
-    ("eukaryotes", [
-        "One simple cell engulfed another, creating a symbiotic relationship.",
-        "This fusion produced the first complex cell — the eukaryote.",
-        "With a nucleus and mitochondria, life could now grow more intricate.",
-    ]),
-    ("cambrian", [
-        "In just 20 million years — a blink of geological time — most major animal body plans appeared.",
-        "The Cambrian Explosion filled the oceans with bizarre and wonderful creatures.",
-    ]),
-    ("sea_to_land", [
-        "Life moved onto land. Plants came first, then arthropods.",
-        "Tiktaalik grew limbs and became the first tetrapod.",
-        "Dinosaurs dominated the Earth for 165 million years.",
-    ]),
-    ("rise_of_mammals", [
-        "Then, 66 million years ago, an asteroid struck the Yucatán Peninsula.",
-        "The impact wiped out the dinosaurs, but small mammals survived.",
-        "With the dinosaurs gone, mammals diversified and grew larger.",
-    ]),
-    ("primates", [
-        "Primates evolved in the trees, developing binocular vision and grasping hands.",
-        "Our lineage split from other apes around 7 million years ago.",
-    ]),
-    ("human_evolution", [
-        "Our hominin lineage began in Africa. Australopithecus walked upright.",
-        "Homo habilis made tools. Homo erectus mastered fire.",
-        "Homo sapiens — us — emerged 300,000 years ago, spreading across the globe.",
-    ]),
-    ("conclusion", [
-        "You are made of stardust. Every atom in your body was forged in a star.",
-        "The universe is not just outside you — it is inside you.",
-        "You are the universe experiencing itself.",
-    ]),
+    (
+        "title",
+        [
+            "From the Big Bang to You.",
+            "The epic 13.8 billion year story of evolution.",
+        ],
+    ),
+    (
+        "big_bang",
+        [
+            "Everything began 13.8 billion years ago.",
+            "From an infinitely dense point, space itself exploded outward.",
+            "In the first fraction of a second, the universe expanded faster than light.",
+        ],
+    ),
+    (
+        "stars",
+        [
+            "The first stars ignited, fusing hydrogen into helium.",
+            "Heavier elements — carbon, oxygen, iron — were forged in their cores.",
+            "When these stars died, they scattered these elements across the cosmos.",
+        ],
+    ),
+    (
+        "solar_system",
+        [
+            "Our Sun formed from a collapsing nebula of gas and dust.",
+            "Planets coalesced from the leftover debris.",
+            "Earth was born — a molten rock world that would become our home.",
+        ],
+    ),
+    (
+        "origin_of_life",
+        [
+            "In primordial oceans, simple molecules began to assemble.",
+            "Then something extraordinary happened: the first self-replicating molecules formed.",
+            "Life had begun. The Last Universal Common Ancestor — LUCA — gave rise to everything alive today.",
+        ],
+    ),
+    (
+        "great_oxidation",
+        [
+            "Cyanobacteria learned to photosynthesize, releasing oxygen into the atmosphere.",
+            "This Great Oxidation Event poisoned most anaerobic life.",
+            "But it paved the way for complex, energy-hungry organisms to evolve.",
+        ],
+    ),
+    (
+        "eukaryotes",
+        [
+            "One simple cell engulfed another, creating a symbiotic relationship.",
+            "This fusion produced the first complex cell — the eukaryote.",
+            "With a nucleus and mitochondria, life could now grow more intricate.",
+        ],
+    ),
+    (
+        "cambrian",
+        [
+            "In just 20 million years — a blink of geological time — most major animal body plans appeared.",
+            "The Cambrian Explosion filled the oceans with bizarre and wonderful creatures.",
+        ],
+    ),
+    (
+        "sea_to_land",
+        [
+            "Life moved onto land. Plants came first, then arthropods.",
+            "Tiktaalik grew limbs and became the first tetrapod.",
+            "Dinosaurs dominated the Earth for 165 million years.",
+        ],
+    ),
+    (
+        "rise_of_mammals",
+        [
+            "Then, 66 million years ago, an asteroid struck the Yucatán Peninsula.",
+            "The impact wiped out the dinosaurs, but small mammals survived.",
+            "With the dinosaurs gone, mammals diversified and grew larger.",
+        ],
+    ),
+    (
+        "primates",
+        [
+            "Primates evolved in the trees, developing binocular vision and grasping hands.",
+            "Our lineage split from other apes around 7 million years ago.",
+        ],
+    ),
+    (
+        "human_evolution",
+        [
+            "Our hominin lineage began in Africa. Australopithecus walked upright.",
+            "Homo habilis made tools. Homo erectus mastered fire.",
+            "Homo sapiens — us — emerged 300,000 years ago, spreading across the globe.",
+        ],
+    ),
+    (
+        "conclusion",
+        [
+            "You are made of stardust. Every atom in your body was forged in a star.",
+            "The universe is not just outside you — it is inside you.",
+            "You are the universe experiencing itself.",
+        ],
+    ),
 ]
 
 
@@ -136,7 +177,9 @@ def get_duration(file_path):
     """Get audio duration in seconds using ffprobe."""
     result = subprocess.run(
         f'ffprobe -v error -show_entries format=duration -of csv=p=0 "{file_path}"',
-        shell=True, capture_output=True, text=True,
+        shell=True,
+        capture_output=True,
+        text=True,
     )
     return float(result.stdout.strip()) if result.stdout.strip() else 0
 
@@ -150,16 +193,17 @@ def build_timing_table():
     current_time = 0.0
 
     for key, sentences in CHAPTERS:
-        chapter_start = current_time
         for i, sentence in enumerate(sentences):
-            segments.append({
-                "chapter": key,
-                "sentence": i,
-                "text": sentence,
-                "start": current_time,
-                "end": current_time + 0.1,  # placeholder, updated after measurement
-                "file": VOICEOVER_DIR / f"{key}_{i:02d}.wav",
-            })
+            segments.append(
+                {
+                    "chapter": key,
+                    "sentence": i,
+                    "text": sentence,
+                    "start": current_time,
+                    "end": current_time + 0.1,  # placeholder, updated after measurement
+                    "file": VOICEOVER_DIR / f"{key}_{i:02d}.wav",
+                }
+            )
             current_time += 0.1  # placeholder
         # Add chapter padding (silence between chapters)
         current_time += 2.0
@@ -194,10 +238,7 @@ def generate_srt(segments, output_path):
         idx = 1
         for i, seg in enumerate(segments):
             # Check if next segment is in same chapter (different sentence)
-            is_new_chapter = (
-                i == 0
-                or seg["chapter"] != segments[i - 1]["chapter"]
-            )
+            is_new_chapter = i == 0 or seg["chapter"] != segments[i - 1]["chapter"]
 
             # Add chapter title subtitle
             if is_new_chapter:
@@ -244,6 +285,7 @@ def get_chapter_boundaries(segments):
 
 def main():
     import argparse
+
     parser = argparse.ArgumentParser(description="Generate voiceover narration")
     parser.add_argument("--skip-tts", action="store_true", help="Skip TTS generation")
     parser.add_argument("--voice", type=str, default=VOICE, help="TTS voice name")
@@ -274,7 +316,7 @@ def main():
                 output = VOICEOVER_DIR / f"{key}_{i:02d}.wav"
                 if output.exists():
                     continue
-                print(f"  [{key}] Generating: \"{text[:50]}...\"")
+                print(f'  [{key}] Generating: "{text[:50]}..."')
                 asyncio.run(generate_tts(text, output, args.voice))
                 total_clips += 1
         print(f"  ✓ Generated {total_clips} new clips (or all existed)")
@@ -288,7 +330,7 @@ def main():
 
     # Print chapter timing summary
     boundaries = get_chapter_boundaries(segments)
-    print(f"\n  Chapter Timing:")
+    print("\n  Chapter Timing:")
     for key, bounds in boundaries.items():
         dur = bounds["end"] - bounds["start"]
         print(f"    {key:20s}  {bounds['start']:6.1f}s - {bounds['end']:6.1f}s  ({dur:.1f}s)")
@@ -299,12 +341,19 @@ def main():
     timing_json = MASTER_DIR / "voiceover_timing.json"
     MASTER_DIR.mkdir(parents=True, exist_ok=True)
     with open(timing_json, "w") as f:
-        json.dump([{
-            "chapter": s["chapter"],
-            "text": s["text"],
-            "start": round(s["start"], 2),
-            "end": round(s["end"], 2),
-        } for s in segments], f, indent=2)
+        json.dump(
+            [
+                {
+                    "chapter": s["chapter"],
+                    "text": s["text"],
+                    "start": round(s["start"], 2),
+                    "end": round(s["end"], 2),
+                }
+                for s in segments
+            ],
+            f,
+            indent=2,
+        )
     print(f"  ✓ Saved: {timing_json}")
 
     # ── Step 3: Generate SRT subtitles ──
@@ -318,9 +367,7 @@ def main():
     step("4/5  Preparing audio tracks")
 
     # Find the rendered video
-    rendered = (
-        MASTER_DIR / "FullStoryScene_enhanced_sounds.mp4"
-    )
+    rendered = MASTER_DIR / "FullStoryScene_enhanced_sounds.mp4"
     if not rendered.exists():
         # Fall back to the Manim output
         candidates = [
@@ -333,7 +380,7 @@ def main():
                 break
 
     if not rendered.exists():
-        print(f"  ⚠ No rendered video found. Run render first.")
+        print("  ⚠ No rendered video found. Run render first.")
         return
 
     # Get video duration
@@ -346,7 +393,7 @@ def main():
     if music_src.exists():
         run(
             f'ffmpeg -y -i "{music_src}" -t {video_duration} -c copy "{music_trimmed}" 2>/dev/null',
-            desc=f"Trimming music to {video_duration:.0f}s"
+            desc=f"Trimming music to {video_duration:.0f}s",
         )
 
     # Voiceover master: concatenate all chapter narration with appropriate gaps
@@ -365,7 +412,7 @@ def main():
                 f.write(line + "\n")
         run(
             f'ffmpeg -y -f concat -safe 0 -i "{concat_file}" -c copy "{voiceover_master}" 2>/dev/null',
-            desc="Joining voiceover clips"
+            desc="Joining voiceover clips",
         )
         concat_file.unlink()
 
@@ -387,7 +434,7 @@ def main():
             f'ffmpeg -y -i "{rendered}" -i "{voiceover_master}" -i "{music_trimmed}" '
             f'-filter_complex "{filter_complex}" '
             f'-map 0:v -map "[a]" '
-            f'-c:v copy -c:a aac -b:a 192k '
+            f"-c:v copy -c:a aac -b:a 192k "
             f'"{final_output}" 2>/dev/null'
         )
     elif voiceover_master.exists():
@@ -401,7 +448,7 @@ def main():
             f'ffmpeg -y -i "{rendered}" -i "{voiceover_master}" '
             f'-filter_complex "{filter_complex}" '
             f'-map 0:v -map "[a]" '
-            f'-c:v copy -c:a aac -b:a 192k '
+            f"-c:v copy -c:a aac -b:a 192k "
             f'"{final_output}" 2>/dev/null'
         )
     else:
@@ -411,9 +458,9 @@ def main():
     if cmd:
         result = run(cmd, desc="Mixing 3-track audio...")
         if result and result.returncode == 0:
-            print(f"  ✓ Mixed successfully")
+            print("  ✓ Mixed successfully")
         else:
-            print(f"  ⚠ Mix failed, keeping original")
+            print("  ⚠ Mix failed, keeping original")
 
     # ── Final Report ──
     step("Complete")
@@ -421,23 +468,25 @@ def main():
     if final_output.exists():
         final_size = f"{final_output.stat().st_size / 1024 / 1024:.0f} MB"
 
-    print(f"""
+    print(
+        f"""
   ╔═══════════════════════════════════════════════════════╗
   ║          VOICEOVER + SUBTITLES COMPLETE                ║
   ╚═══════════════════════════════════════════════════════╝
 
-  Video:          {final_output.relative_to(VIDEO_DIR.parent) if final_output.exists() else 'N/A'}
+  Video:          {final_output.relative_to(VIDEO_DIR.parent) if final_output.exists() else "N/A"}
   Size:           {final_size}
-  Duration:       {video_duration:.0f}s ({video_duration/60:.1f} min)
+  Duration:       {video_duration:.0f}s ({video_duration / 60:.1f} min)
 
   Audio tracks:
     • Chapter SFX          (embedded in video)
     • Voiceover narration  ({len(segments)} clips, {total_narration_duration:.0f}s)
     • Background music     (trimmed to match)
 
-  Subtitles:      {srt_path.relative_to(VIDEO_DIR.parent) if srt_path.exists() else 'N/A'}
-  Timing data:    {timing_json.relative_to(VIDEO_DIR.parent) if timing_json.exists() else 'N/A'}
-  """.replace("Parent", ".."))
+  Subtitles:      {srt_path.relative_to(VIDEO_DIR.parent) if srt_path.exists() else "N/A"}
+  Timing data:    {timing_json.relative_to(VIDEO_DIR.parent) if timing_json.exists() else "N/A"}
+  """.replace("Parent", "..")
+    )
 
 
 if __name__ == "__main__":

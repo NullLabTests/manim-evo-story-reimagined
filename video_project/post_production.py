@@ -11,7 +11,9 @@ Usage:
     python post_production.py --all --music bg.mp3 --voiceover voice.mp3
 """
 
-import subprocess, sys, json, os
+import subprocess
+import json
+import os
 from pathlib import Path
 
 VIDEO_DIR = Path(__file__).parent
@@ -39,8 +41,11 @@ def get_duration(filepath):
 
 def analyze_loudness(filepath):
     """Get integrated loudness (LUFS) and true peak."""
-    cmd = f'ffmpeg -i "{filepath}" -af loudnorm=I=-16:print_format=json -f null NUL 2>&1' if os.name == 'nt' else \
-          f'ffmpeg -i "{filepath}" -af loudnorm=I=-16:print_format=json -f null - 2>&1'
+    cmd = (
+        f'ffmpeg -i "{filepath}" -af loudnorm=I=-16:print_format=json -f null NUL 2>&1'
+        if os.name == "nt"
+        else f'ffmpeg -i "{filepath}" -af loudnorm=I=-16:print_format=json -f null - 2>&1'
+    )
     result = subprocess.run(cmd, shell=True, capture_output=True, text=True)
     # Parse JSON from the stderr output
     output = result.stderr or result.stdout
@@ -60,7 +65,7 @@ def normalize_audio(input_file, output_file, loudness_target=-16, true_peak=-1.5
     """Normalize audio to target loudness using EBU R128."""
     cmd = (
         f'ffmpeg -y -i "{input_file}" '
-        f'-af loudnorm=I={loudness_target}:TP={true_peak}:LRA=11:print_format=summary '
+        f"-af loudnorm=I={loudness_target}:TP={true_peak}:LRA=11:print_format=summary "
         f'-c:v copy "{output_file}" 2>/dev/null'
     )
     result = run(cmd, desc=f"Normalizing audio to {loudness_target} LUFS")
@@ -79,7 +84,7 @@ def mix_audio_tracks(
 ):
     """
     Professional 3-track mix: video audio + background music + voiceover.
-    
+
     Audio layering:
       Track 1: Video sound effects (from Manim) — kept at original level
       Track 2: Background music — ducked under voiceover, faded
@@ -95,7 +100,7 @@ def mix_audio_tracks(
 
     duration = get_duration(video_path)
     if duration == 0:
-        print(f"  ✗ Could not determine video duration")
+        print("  ✗ Could not determine video duration")
         return False
 
     print(f"\n  Audio Mix: {Path(video_path).name} ({duration:.1f}s)")
@@ -107,7 +112,6 @@ def mix_audio_tracks(
 
     # Input 0: Video (with its audio track = sound effects)
     inputs = [f'-i "{video_path}"']
-    stream_idx = 0
 
     # Input 1: Music (optional)
     music_stream = None
@@ -148,20 +152,18 @@ def mix_audio_tracks(
 
     # Use amix for multi-track mixing
     filter_parts.append(
-        f"{mix_str}amix=inputs={num_inputs}:duration=first:dropout_transition=2"
-        f",loudnorm=I=-16:TP=-1.5:LRA=11"
-        f"[a]"
+        f"{mix_str}amix=inputs={num_inputs}:duration=first:dropout_transition=2,loudnorm=I=-16:TP=-1.5:LRA=11[a]"
     )
 
     filter_graph = ";".join(filter_parts)
     cmd_inputs = " ".join(inputs)
-    
+
     cmd = (
-        f'ffmpeg -y {cmd_inputs} '
+        f"ffmpeg -y {cmd_inputs} "
         f'-filter_complex "{filter_graph}" '
         f'-map 0:v -map "[a]" '
-        f'-c:v copy -c:a aac -b:a 192k '
-        f'-shortest '
+        f"-c:v copy -c:a aac -b:a 192k "
+        f"-shortest "
         f'"{output_path}" 2>/dev/null'
     )
 
@@ -170,7 +172,7 @@ def mix_audio_tracks(
         size_mb = Path(output_path).stat().st_size / 1024 / 1024
         print(f"  ✓ Master mixed: {output_path} ({size_mb:.0f} MB)")
         # Show audio stats
-        print(f"  ✓ Audio: AAC 192kbps, normalized to -16 LUFS")
+        print("  ✓ Audio: AAC 192kbps, normalized to -16 LUFS")
         return True
     return False
 
@@ -184,7 +186,7 @@ def add_video_fades(input_path, output_path, fade_in=0.5, fade_out=1.0):
         f'ffmpeg -y -i "{input_path}" '
         f'-vf "fade=t=in:st=0:d={fade_in},fade=t=out:st={duration - fade_out}:d={fade_out}" '
         f'-af "afade=t=in:d={fade_in},afade=t=out:st={duration - fade_out}:d={fade_out}" '
-        f'-c:v libx264 -crf 18 -preset slow '
+        f"-c:v libx264 -crf 18 -preset slow "
         f'"{output_path}" 2>/dev/null'
     )
     result = run(cmd, desc="Adding video fade effects...")
@@ -195,8 +197,8 @@ def create_title_card(text, output_path, duration=3.0, bg_color="#0a0a1a"):
     """Create a simple title card using FFmpeg."""
     # Use drawtext filter to create a title card
     cmd = (
-        f'ffmpeg -y -f lavfi -i color=c={bg_color}:s=1920x1080:d={duration} '
-        f'-vf "drawtext=text=\'{text}\':fontcolor=white:fontsize=48:x=(w-text_w)/2:y=(h-text_h)/2" '
+        f"ffmpeg -y -f lavfi -i color=c={bg_color}:s=1920x1080:d={duration} "
+        f"-vf \"drawtext=text='{text}':fontcolor=white:fontsize=48:x=(w-text_w)/2:y=(h-text_h)/2\" "
         f'-c:v libx264 -crf 18 "{output_path}" 2>/dev/null'
     )
     result = run(cmd, desc=f"Creating title card: {text}")
@@ -208,16 +210,16 @@ def print_report(video_path):
     if not Path(video_path).exists():
         print(f"  ✗ File not found: {video_path}")
         return
-    
+
     duration = get_duration(video_path)
     size_mb = Path(video_path).stat().st_size / 1024 / 1024
-    
-    print(f"\n  ════════════ QUALITY REPORT ════════════")
+
+    print("\n  ════════════ QUALITY REPORT ════════════")
     print(f"  File:    {Path(video_path).name}")
     print(f"  Size:    {size_mb:.1f} MB")
-    print(f"  Length:  {duration:.1f}s ({duration/60:.1f} min)")
+    print(f"  Length:  {duration:.1f}s ({duration / 60:.1f} min)")
     print(f"  Bitrate: {size_mb * 8 / duration * 1000:.0f} kbps (total)")
-    
+
     # Get codec info
     cmd = f'ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,bit_rate -of json "{video_path}"'
     result = subprocess.run(cmd, shell=True, capture_output=True, text=True)
@@ -225,28 +227,29 @@ def print_report(video_path):
         data = json.loads(result.stdout)
         stream = data["streams"][0]
         print(f"  Video:   {stream['codec_name']} {stream['width']}x{stream['height']}")
-        if stream.get('bit_rate'):
-            print(f"  VBR:     {int(stream['bit_rate'])/1000:.0f} kbps")
-    except:
+        if stream.get("bit_rate"):
+            print(f"  VBR:     {int(stream['bit_rate']) / 1000:.0f} kbps")
+    except Exception:
         pass
-    
+
     cmd = f'ffprobe -v error -select_streams a:0 -show_entries stream=codec_name,bit_rate,sample_rate -of json "{video_path}"'
     result = subprocess.run(cmd, shell=True, capture_output=True, text=True)
     try:
         data = json.loads(result.stdout)
         if data["streams"]:
             stream = data["streams"][0]
-            print(f"  Audio:   {stream['codec_name']} {int(stream.get('sample_rate',0))/1000:.0f}kHz")
-            if stream.get('bit_rate'):
-                print(f"  ABR:     {int(stream['bit_rate'])/1000:.0f} kbps")
-    except:
+            print(f"  Audio:   {stream['codec_name']} {int(stream.get('sample_rate', 0)) / 1000:.0f}kHz")
+            if stream.get("bit_rate"):
+                print(f"  ABR:     {int(stream['bit_rate']) / 1000:.0f} kbps")
+    except Exception:
         pass
-    
-    print(f"  ════════════════════════════════════════")
+
+    print("  ════════════════════════════════════════")
 
 
 def main():
     import argparse
+
     print(r"""
    ╔══════════════════════════════════════════════════════════╗
    ║   POST-PRODUCTION MASTER — Audio Mix & Final Assembly    ║

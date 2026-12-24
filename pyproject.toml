@@ -1,6 +1,6 @@
 [build-system]
 requires = ["setuptools>=68"]
-build-backend = "setuptools.backends._legacy:_Backend"
+build-backend = "setuptools.build_meta"
 
 [project]
 name = "manim-evo-story-reimagined"
@@ -37,6 +37,10 @@ quote-style = "double"
 [tool.ruff.lint]
 select = ["E", "F", "W"]
 ignore = ["E501"]
+# Manim scene scripts use `from manim import *` and `from shared import *`.
+[tool.ruff.lint.per-file-ignores]
+"scripts/*.py" = ["F403", "F405"]
+"video_project/*.py" = ["F403", "F405"]
 
-[tool.setuptools.packages.find]
-where = ["scripts"]
+[tool.setuptools]
+py-modules = []

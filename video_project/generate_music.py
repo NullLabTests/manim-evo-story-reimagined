@@ -18,7 +18,6 @@ Usage:
 import numpy as np
 from scipy.io import wavfile
 from pathlib import Path
-import struct, math, sys
 
 SAMPLE_RATE = 44100
 OUTPUT_DIR = Path(__file__).parent
@@ -42,11 +41,11 @@ def saw(freq, duration, sr=SAMPLE_RATE):
     return 2 * (freq * t - np.floor(freq * t + 0.5))
 
 
-def noise(duration, color='white', sr=SAMPLE_RATE):
+def noise(duration, color="white", sr=SAMPLE_RATE):
     n = int(sr * duration)
-    if color == 'white':
+    if color == "white":
         return np.random.uniform(-1, 1, n)
-    elif color == 'pink':
+    elif color == "pink":
         white = np.random.uniform(-1, 1, n)
         pink = np.zeros(n)
         b = [0.049922035, -0.095993537, 0.050612699, -0.004408786]
@@ -79,8 +78,10 @@ def highpass(audio, cutoff, sr=SAMPLE_RATE):
 
 # ─── Synth Instruments ─────────────────────────────────────────────────
 
+
 class Pad:
     """Warm evolving pad with slow modulation."""
+
     def __init__(self, freqs, duration, sr=SAMPLE_RATE):
         self.freqs = freqs
         self.duration = duration
@@ -88,7 +89,6 @@ class Pad:
         self.n = int(sr * duration)
 
     def render(self):
-        t = np.linspace(0, self.duration, self.n, False)
         audio = np.zeros(self.n)
         for f in self.freqs:
             audio += sine(f, self.duration, self.sr) * (0.6 / len(self.freqs))
@@ -104,6 +104,7 @@ class Pad:
 
 class Bass:
     """Deep sub-bass drone."""
+
     def __init__(self, freq, duration, sr=SAMPLE_RATE):
         self.freq = freq
         self.duration = duration
@@ -118,6 +119,7 @@ class Bass:
 
 class Arp:
     """Rhythmic arpeggiator for movement."""
+
     def __init__(self, notes, bpm=80, duration=60, sr=SAMPLE_RATE):
         self.notes = notes
         self.bpm = bpm
@@ -143,6 +145,7 @@ class Arp:
 
 class Swell:
     """Slow-building pad swell for emotional peaks."""
+
     def __init__(self, freqs, duration, start_time, sr=SAMPLE_RATE):
         self.freqs = freqs
         self.duration = duration
@@ -154,7 +157,6 @@ class Swell:
         start = int(self.start_time * self.sr)
         seg_n = int(self.sr * self.duration)
         audio_seg = np.zeros(seg_n)
-        t = np.linspace(0, self.duration, seg_n, False)
         for f in self.freqs:
             audio_seg += sine(f, self.duration, self.sr) * (0.5 / len(self.freqs))
         # Swell envelope
@@ -162,20 +164,19 @@ class Swell:
         audio_seg = audio_seg * swell_env * 0.3
         audio = np.zeros(n)
         end = min(start + seg_n, n)
-        audio[start:end] = audio_seg[:end - start]
+        audio[start:end] = audio_seg[: end - start]
         return audio
 
 
 class Drone:
     """Continuous evolving drone with subtle harmonic shifts."""
+
     def __init__(self, base_freq, duration, sr=SAMPLE_RATE):
         self.base = base_freq
         self.duration = duration
         self.sr = sr
 
     def render(self):
-        n = int(self.sr * self.duration)
-        t = np.linspace(0, self.duration, n, False)
         audio = sine(self.base, self.duration, self.sr) * 0.15
         audio += sine(self.base * 1.5, self.duration, self.sr) * 0.1
         audio += sine(self.base * 2, self.duration, self.sr) * 0.08
@@ -202,6 +203,7 @@ class Drone:
 #   13:30  Conclusion - triumphant resolution
 #
 
+
 def safe_add(target, source, start_idx):
     """Add source into target at start_idx, handling length mismatches."""
     end_idx = min(start_idx + len(source), len(target))
@@ -212,11 +214,9 @@ def safe_add(target, source, start_idx):
 
 
 def generate_full_track(duration=DEFAULT_DURATION, sr=SAMPLE_RATE):
-    print(f"  Generating {duration//60} minute background music track...")
+    print(f"  Generating {duration // 60} minute background music track...")
     n = int(sr * duration)
     master = np.zeros(n)
-    t = np.linspace(0, duration, n, False)
-    progress_step = duration // 10
 
     def progress(pos, label):
         pct = int(pos / duration * 100)
@@ -261,7 +261,7 @@ def generate_full_track(duration=DEFAULT_DURATION, sr=SAMPLE_RATE):
     progress(int(duration * 0.5), "Cambrian to Land")
 
     # === Movement 4: The Rise ===
-    pulse = (sine(2.0, duration * 0.2, sr) * 0.5 + 0.5) * noise(duration * 0.2, 'pink', sr)
+    pulse = (sine(2.0, duration * 0.2, sr) * 0.5 + 0.5) * noise(duration * 0.2, "pink", sr)
     pulse = lowpass(pulse, 200) * 0.06
     safe_add(master, pulse, int(duration * 0.65 * sr))
 
@@ -286,7 +286,7 @@ def generate_full_track(duration=DEFAULT_DURATION, sr=SAMPLE_RATE):
 
     # Master normalize
     master = normalize(master)
-    
+
     # Apply subtle fade in/out
     fade_len = int(2 * sr)
     fade_in = np.linspace(0, 1, fade_len)
@@ -302,8 +302,10 @@ def verify_wav(filepath):
     try:
         sr, data = wavfile.read(filepath)
         duration = len(data) / sr
-        print(f"  ✓ WAV valid: {sr}Hz, {len(data)} samples, {duration:.1f}s, "
-              f"{Path(filepath).stat().st_size / 1024 / 1024:.1f}MB")
+        print(
+            f"  ✓ WAV valid: {sr}Hz, {len(data)} samples, {duration:.1f}s, "
+            f"{Path(filepath).stat().st_size / 1024 / 1024:.1f}MB"
+        )
         return True
     except Exception as e:
         print(f"  ✗ WAV invalid: {e}")
@@ -312,13 +314,17 @@ def verify_wav(filepath):
 
 def main():
     import argparse
+
     parser = argparse.ArgumentParser(description="Generate background music")
-    parser.add_argument("--duration", "-d", type=int, default=DEFAULT_DURATION,
-                       help=f"Duration in seconds (default: {DEFAULT_DURATION})")
-    parser.add_argument("--output", "-o", type=str, default="background_music.wav",
-                       help="Output WAV file")
-    parser.add_argument("--mp3", action="store_true",
-                       help="Also convert to MP3")
+    parser.add_argument(
+        "--duration",
+        "-d",
+        type=int,
+        default=DEFAULT_DURATION,
+        help=f"Duration in seconds (default: {DEFAULT_DURATION})",
+    )
+    parser.add_argument("--output", "-o", type=str, default="background_music.wav", help="Output WAV file")
+    parser.add_argument("--mp3", action="store_true", help="Also convert to MP3")
     args = parser.parse_args()
 
     print(r"""
@@ -335,12 +341,12 @@ def main():
 
     if args.mp3:
         import subprocess
+
         mp3_path = output_path.with_suffix(".mp3")
-        subprocess.run([
-            "ffmpeg", "-y", "-i", str(output_path),
-            "-codec:a", "libmp3lame", "-b:a", "192k",
-            str(mp3_path)
-        ], capture_output=True)
+        subprocess.run(
+            ["ffmpeg", "-y", "-i", str(output_path), "-codec:a", "libmp3lame", "-b:a", "192k", str(mp3_path)],
+            capture_output=True,
+        )
         print(f"  ✓ MP3 exported: {mp3_path.name}")
 
     print(f"\n  ✓ Background music generated: {output_path.name}")
